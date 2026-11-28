@@ -49,11 +49,11 @@ public class SecurityConfig {
     public org.springframework.security.web.SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
 
         http
-                .cors().and()
-                .csrf().disable()
-                .sessionManagement()
-                    .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
-                .and()
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                .csrf(csrf -> csrf.disable())
+                .sessionManagement(session -> session
+                        .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
+                )
                 .authorizeRequests(auth -> auth
                         .antMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .antMatchers("/api/project/**").permitAll()
@@ -65,18 +65,29 @@ public class SecurityConfig {
                         .antMatchers("/admin/**").hasRole("ADMIN")
                         .antMatchers("/oauth2/**", "/login/oauth2/**").permitAll()
                         .antMatchers("/index.html", "/js/**", "/css/**", "/img/**", "/favicon.ico").permitAll()
+                        .antMatchers(HttpMethod.GET, "/api/project-progress/**").permitAll()
+                        .antMatchers(HttpMethod.GET, "/blogs").permitAll()
+                        .antMatchers(HttpMethod.GET, "/blogs/**").permitAll()
+                        .antMatchers(HttpMethod.POST, "/blogs").permitAll()
+                        .antMatchers(HttpMethod.PUT, "/blogs/**").permitAll()
+                        .antMatchers(HttpMethod.DELETE, "/blogs/**").permitAll()
+                        .antMatchers("/api/upload/**").permitAll()
+                        .antMatchers("/uploads/**").permitAll()
+                        // ── Public: Careers/Recruitments (read-only, no auth required) ──
+                        .antMatchers(HttpMethod.GET, "/api/recruitments").permitAll()
+                        .antMatchers(HttpMethod.GET, "/api/recruitments/**").permitAll()
                         .anyRequest().authenticated()
                 )
-                .exceptionHandling()
-                    .authenticationEntryPoint(new Http403ForbiddenEntryPoint())
-                .and()
-                .oauth2Login()
-                    .defaultSuccessUrl("/oauth2/success", true)
-                    .failureUrl("/auth/oauth2/failure")
-                .and()
-                .oauth2ResourceServer()
-                    .jwt()
-                    .jwtAuthenticationConverter(jwtAuthenticationConverter());
+                .exceptionHandling(exception -> exception
+                        .authenticationEntryPoint(new Http403ForbiddenEntryPoint())
+                )
+                .oauth2Login(oauth2 -> oauth2
+                        .defaultSuccessUrl("/oauth2/success", true)
+                        .failureUrl("/auth/oauth2/failure")
+                )
+                .oauth2ResourceServer(oauth2 -> oauth2
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
+                );
 
         return http.build();
     }
@@ -132,15 +143,21 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOriginPatterns(Arrays.asList(
-            "https://domysumaarchitects.co.ke",
-            "https://admin.domysumaarchitects.co.ke",
-            "http://localhost:4200",
-            "http://localhost:4300"
+
+        configuration.setAllowedOrigins(Arrays.asList(
+                "https://domysumaarchitects.co.ke",
+                "https://admin.domysumaarchitects.co.ke",
+                "https://domysumaarchitects.com",
+                "https://system.domysumaarchitects.co.ke",
+                "https://staff.domysumaarchitects.co.ke",
+                "http://localhost:4200",
+                "http://localhost:4300"
         ));
+
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("*"));
         configuration.setAllowCredentials(true);
+        configuration.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);

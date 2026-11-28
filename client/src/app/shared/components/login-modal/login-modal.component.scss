@@ -191,6 +191,42 @@ input {
   text-decoration: underline;
 }
 
+/* Password visibility toggle */
+.password-group {
+  position: relative;
+}
+
+.password-input-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input-container input {
+  flex: 1;
+  padding-right: 40px;
+}
+
+.toggle-password {
+  position: absolute;
+  right: 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.toggle-password img {
+  width: 20px;
+  height: 20px;
+  opacity: 0.5;
+  transition: opacity 0.2s ease;
+}
+
+.toggle-password img:hover {
+  opacity: 0.8;
+}
+
 /* Animation */
 @keyframes fadeIn {
   from { opacity: 0; transform: translate(-50%, -45%); }

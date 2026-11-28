@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-careers',
@@ -26,7 +27,7 @@ export class CareersComponent implements OnInit {
     this.loading = true;
     this.error = null;
 
-    fetch(`https://staff.domysumaarchitects.co.ke/api/recruitments?page=${page}&per_page=8`)
+    fetch(`${environment.careersApiUrl}/api/recruitments?page=${page}&per_page=8`)
       .then(response => {
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);

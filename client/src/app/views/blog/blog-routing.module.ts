@@ -1,7 +1,7 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
-import {BlogListComponent} from "./blog-list/blog-list.component";
-import {BlogDetailComponent} from "./blog-detail/blog-detail.component";
+import { BlogListComponent } from './blog-list/blog-list.component';
+import { BlogDetailComponent } from './blog-detail/blog-detail.component';
 
 const routes: Routes = [
   {
@@ -9,7 +9,7 @@ const routes: Routes = [
     component: BlogListComponent
   },
   {
-    path: ':id',
+    path: ':slug',
     component: BlogDetailComponent
   }
 ];

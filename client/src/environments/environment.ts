@@ -5,14 +5,18 @@
 interface Environment {
   production: boolean;
   apiBaseUrl: string;
+  apiUrl: string;
+  careersApiUrl:string;
   clientUrl: string;
   adminUrl: string;
 }
 
 export const environment: Environment = {
   production: false,
-  apiBaseUrl: 'https://api.domysumaarchitects.co.ke',
+  apiBaseUrl: 'http://localhost:8200',
+  apiUrl: 'http://localhost:8200/api/blogs',
   clientUrl: 'https://domysumaarchitects.co.ke',
+  careersApiUrl: 'https://staff.domysumaarchitects.co.ke',
   adminUrl: 'https://admin.domysumaarchitects.co.ke'
 };
 

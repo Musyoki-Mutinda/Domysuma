@@ -1,0 +1,8 @@
+{
+  "/api": {
+    "target": "https://staff.domysumaarchitects.co.ke",
+    "secure": true,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  }
+}

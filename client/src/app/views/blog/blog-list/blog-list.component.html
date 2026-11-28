@@ -1,10 +1,9 @@
 <section class="blog-page">
-  <!-- Blog header -->
+
+  <!-- Blog Header -->
   <div class="blog-header">
     <h1>Architecture & Design in Kenya</h1>
-    <p>
-      Curated stories, ideas, and projects redefining Kenya’s built environment
-    </p>
+    <p>Curated stories, ideas, and projects redefining Kenya's built environment</p>
   </div>
 
   <!-- Category Filter -->
@@ -23,41 +22,106 @@
     <p>Loading articles...</p>
   </div>
 
-  <!-- No Results Message -->
-  <div class="no-results" *ngIf="!loading && blogPosts.length === 0">
-    <p>No articles found for this category.</p>
-  </div>
+  <ng-container *ngIf="!loading">
 
-  <!-- Blog Grid -->
-  <div class="blog-grid" *ngIf="!loading && blogPosts.length > 0">
-    <div class="blog-card" *ngFor="let post of blogPosts">
-      <div class="image-container">
-        <img [src]="post.image || '/assets/images/AboutUs_Placeholder.jpg'" [alt]="post.title" (error)="onImageError($event)" />
+    <!-- ── PRESS & NEWS ARTICLES ── -->
+    <div class="section-divider" *ngIf="filteredPressPosts.length > 0">
+      <span class="divider-label">Press & News</span>
+    </div>
+
+    <div class="blog-grid" *ngIf="filteredPressPosts.length > 0">
+      <div class="blog-card" *ngFor="let post of filteredPressPosts">
+        <div class="image-container">
+          <img
+            [src]="post.image || '/assets/images/AboutUs_Placeholder.jpg'"
+            [alt]="post.title"
+            (error)="onImageError($event)"
+          />
+        </div>
+        <div class="blog-card-content">
+          <p class="meta">
+            {{ post.date | date: 'longDate' }} · <span>{{ post.source }}</span>
+          </p>
+          <h3>{{ post.title }}</h3>
+          <p class="excerpt">{{ post.excerpt }}</p>
+          <a
+            [href]="post.link"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="read-more"
+          >
+            Read full article <i class="fa-solid fa-arrow-right-long"></i>
+          </a>
+        </div>
       </div>
+    </div>
 
-      <div class="blog-card-content">
-        <p class="meta">
-          {{ post.date | date: 'longDate' }} · <span>{{ post.author }}</span>
-        </p>
-        <h3>{{ post.title }}</h3>
-        <p class="excerpt">{{ post.excerpt }}</p>
+    <!-- ── ADMIN ARTICLES ── -->
+    <div class="section-divider" *ngIf="filteredAdminPosts.length > 0">
+      <span class="divider-label">Our Articles</span>
+    </div>
 
-        <!-- ✅ Use routerLink for local posts and href for external posts -->
-        <a
-          *ngIf="post.link?.startsWith('http'); else localLink"
-          [href]="post.link"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="read-more"
-        >
-          Read more <i class="fa-solid fa-arrow-right-long"></i>
-        </a>
-        <ng-template #localLink>
+    <div class="blog-grid" *ngIf="filteredAdminPosts.length > 0">
+      <div class="blog-card" *ngFor="let post of filteredAdminPosts">
+        <div class="image-container">
+          <img
+            [src]="post.image || '/assets/images/AboutUs_Placeholder.jpg'"
+            [alt]="post.title"
+            (error)="onImageError($event)"
+          />
+        </div>
+        <div class="blog-card-content">
+          <p class="meta">
+            {{ post.date | date: 'longDate' }} · <span>{{ post.author }}</span>
+          </p>
+          <h3>{{ post.title }}</h3>
+          <p class="excerpt">{{ post.excerpt }}</p>
           <a [routerLink]="['/blog', post.slug]" class="read-more">
             Read more <i class="fa-solid fa-arrow-right-long"></i>
           </a>
-        </ng-template>
+        </div>
       </div>
     </div>
-  </div>
+
+    <!-- ── DIVIDER: Worldwide ── -->
+    <div class="section-divider" *ngIf="filteredArchDailyPosts.length > 0">
+      <span class="divider-label">Worldwide</span>
+    </div>
+
+    <!-- ── ARCHDAILY ARTICLES ── -->
+    <div class="blog-grid" *ngIf="filteredArchDailyPosts.length > 0">
+      <div class="blog-card" *ngFor="let post of filteredArchDailyPosts">
+        <div class="image-container">
+          <img
+            [src]="post.image || '/assets/images/AboutUs_Placeholder.jpg'"
+            [alt]="post.title"
+            (error)="onImageError($event)"
+          />
+        </div>
+        <div class="blog-card-content">
+          <p class="meta">
+            {{ post.date | date: 'longDate' }} · <span>{{ post.author }}</span>
+          </p>
+          <h3>{{ post.title }}</h3>
+          <p class="excerpt">{{ post.excerpt }}</p>
+          <a
+            [href]="post.link"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="read-more"
+          >
+            Read more <i class="fa-solid fa-arrow-right-long"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- No Results -->
+    <div class="no-results"
+      *ngIf="filteredAdminPosts.length === 0 && filteredArchDailyPosts.length === 0 && filteredPressPosts.length === 0">
+      <p>No articles found for this category.</p>
+    </div>
+
+  </ng-container>
+
 </section>

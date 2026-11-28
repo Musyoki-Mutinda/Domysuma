@@ -1,11 +1,98 @@
 <section class="blog-detail-sec">
-  <section class="section-header">
-    <h2>Building a house in Kenya: What you need to know</h2>
-    <p></p>
-  </section>
 
-  <section>
-    <div class="top-sec"></div>
-    <div class="bottom-sec"><</div>
-  </section>
+  <!-- Loading -->
+  <div class="state-container" *ngIf="loading">
+    <p class="state-message">Loading article...</p>
+  </div>
+
+  <!-- Error -->
+  <div class="state-container" *ngIf="error && !loading">
+    <p class="state-message error">Could not load this article. It may have been moved or deleted.</p>
+    <button class="back-btn" (click)="goBack()">
+      <i class="fa-solid fa-arrow-left"></i> Back to Blog
+    </button>
+  </div>
+
+  <ng-container *ngIf="!loading && !error && post">
+
+    <!-- Hero Image -->
+    <div class="hero-image-wrapper">
+      <img
+        [src]="post.image || '/assets/images/AboutUs_Placeholder.jpg'"
+        [alt]="post.title"
+        class="hero-image"
+        (error)="onImageError($event)"
+      />
+      <div class="hero-overlay"></div>
+    </div>
+
+    <!-- Article Container -->
+    <div class="article-container">
+
+      <!-- Back Button -->
+      <button class="back-btn" (click)="goBack()">
+        <i class="fa-solid fa-arrow-left"></i> Back to Blog
+      </button>
+
+      <!-- Header -->
+      <div class="article-header">
+        <span class="category-badge">{{ post.category }}</span>
+        <h1 class="article-title">{{ post.title }}</h1>
+
+        <div class="article-meta">
+          <span><i class="fa-regular fa-user"></i> {{ post.author }}</span>
+          <span><i class="fa-regular fa-calendar"></i> {{ post.date | date: 'longDate' }}</span>
+          <span *ngIf="post.readTime"><i class="fa-regular fa-clock"></i> {{ post.readTime }}</span>
+          <span *ngIf="post.location"><i class="fa-solid fa-location-dot"></i> {{ post.location }}</span>
+        </div>
+
+        <p class="article-excerpt">{{ post.excerpt }}</p>
+      </div>
+
+      <!-- Project Details (if available) -->
+      <div class="project-details" *ngIf="post.projectType || post.floorArea">
+        <h4 class="details-heading">Project Details</h4>
+        <div class="details-grid">
+          <div class="detail-item" *ngIf="post.projectType">
+            <span class="detail-label">Project Type</span>
+            <span class="detail-value">{{ post.projectType }}</span>
+          </div>
+          <div class="detail-item" *ngIf="post.location">
+            <span class="detail-label">Location</span>
+            <span class="detail-value">{{ post.location }}</span>
+          </div>
+          <div class="detail-item" *ngIf="post.floorArea">
+            <span class="detail-label">Floor Area</span>
+            <span class="detail-value">{{ post.floorArea }} m²</span>
+          </div>
+          <div class="detail-item" *ngIf="post.date">
+            <span class="detail-label">Published</span>
+            <span class="detail-value">{{ post.date | date: 'mediumDate' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Article Body -->
+      <div class="article-body" [innerHTML]="post.content"></div>
+
+      <!-- Tags -->
+      <div class="article-tags" *ngIf="post.tags">
+        <span class="tag-label">Tags:</span>
+        <span
+          class="tag"
+          *ngFor="let tag of post.tags.split(',')">
+          {{ tag.trim() }}
+        </span>
+      </div>
+
+      <!-- Footer -->
+      <div class="article-footer">
+        <button class="back-btn" (click)="goBack()">
+          <i class="fa-solid fa-arrow-left"></i> Back to Blog
+        </button>
+      </div>
+
+    </div>
+  </ng-container>
+
 </section>

@@ -8,10 +8,10 @@ spring:
     allow-bean-definition-overriding: true
 
   datasource:
-    username: ${DATABASE_USER}
-    password: ${DATABASE_PASSWORD}
+    username: root
+    password:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: ${DATABASE_URL}
+    url: ${DATABASE_URL:jdbc:mysql://localhost:3306/domysuma?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Africa/Nairobi}
     hikari:
       max-lifetime: 300000
 
@@ -22,9 +22,12 @@ spring:
       naming:
         physical-strategy: org.springframework.boot.orm.jpa.hibernate.SpringPhysicalNamingStrategy
     open-in-view: false
-    properties:
-      hibernate:
-        dialect: org.hibernate.dialect.MySQL8Dialect
+  properties:
+    hibernate:
+      dialect: org.hibernate.dialect.MySQL8Dialect
+      dialect.storage_engine: innodb
+      hbm2ddl.halt_on_error: false
+    javax.persistence.schema-generation.scripts.action: none
 
   jackson:
     parser:
@@ -50,7 +53,7 @@ spring:
   security:
     user:
       name: domysuma-api
-      password: ${SECURITY_PASSWORD}
+      password: ${API_USER_PASSWORD}
 
     oauth2:
       client:
@@ -77,6 +80,11 @@ spring:
         jwt:
           public-key-location: classpath:rsa.public.key
 
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
+
 springdoc:
   swagger-ui:
     tags-sorter: alpha
@@ -100,6 +108,6 @@ app:
 spaces:
   key: ${SPACES_KEY}
   secret: ${SPACES_SECRET}
-  endpoint: ${SPACES_ENDPOINT}
-  region: ${SPACES_REGION}
-  bucket: ${SPACES_BUCKET}
+  endpoint: ${SPACES_ENDPOINT:ams3.digitaloceanspaces.com}
+  region: ${SPACES_REGION:ams3}
+  bucket: ${SPACES_BUCKET:domysuma-images}

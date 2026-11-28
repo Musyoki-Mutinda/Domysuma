@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-career-detail',
@@ -41,8 +42,7 @@ export class CareerDetailComponent implements OnInit {
     this.loading = true;
     this.error = null;
 
-    // Fetch the individual job directly by ID instead of fetching all jobs and filtering
-    fetch(`https://staff.domysumaarchitects.co.ke/api/recruitments/${id}`)
+    fetch(`${environment.careersApiUrl}/api/recruitments/${id}`)
       .then(response => {
         if (!response.ok) {
           throw new Error('Job not found');
@@ -50,7 +50,6 @@ export class CareerDetailComponent implements OnInit {
         return response.json();
       })
       .then(data => {
-        // API may return the job directly or nested under a key
         this.job = data.data || data.recruitment || data;
 
         if (!this.job || !this.job.id) {
@@ -155,21 +154,26 @@ export class CareerDetailComponent implements OnInit {
   }
 
   onSubmit(): void {
-    if (!this.validateForm()) {
-      return;
-    }
+    if (!this.validateForm()) return;
 
     this.submitting = true;
 
-    const payload = this.prepareApplicationData();
+    const formData = new FormData();
+    formData.append('job_id', this.job.id);
+    formData.append('job_title', this.job.title);
+    formData.append('applicant[name]', this.application.name);
+    formData.append('applicant[email]', this.application.email);
+    formData.append('applicant[phone]', this.application.phone);
+    formData.append('cv', this.application.cv!);
+    formData.append('cover_letter', this.application.coverLetter!);
 
-    fetch('https://staff.domysumaarchitects.co.ke/api/submitthis', {
+    fetch(`${environment.careersApiUrl}/api/submitthis`, {
       method: 'POST',
+      // No Content-Type header — browser sets it automatically with the correct multipart boundary
       headers: {
-        'Content-Type': 'application/json',
         'Accept': 'application/json'
       },
-      body: JSON.stringify(payload)
+      body: formData
     })
     .then(response => {
       if (!response.ok) {
@@ -200,33 +204,6 @@ export class CareerDetailComponent implements OnInit {
       this.submitting = false;
       this.error = 'Failed to submit application. Please try again.';
     });
-  }
-
-  prepareApplicationData(): any {
-    return {
-      job_id: this.job.id,
-      position_id: this.job.position_id,
-      job_title: this.job.title,
-      applicant: {
-        name: this.application.name,
-        email: this.application.email,
-        phone: this.application.phone
-      },
-      documents: {
-        cv: {
-          filename: this.application.cv?.name,
-          size: this.application.cv?.size,
-          type: this.application.cv?.type
-        },
-        cover_letter: {
-          filename: this.application.coverLetter?.name,
-          size: this.application.coverLetter?.size,
-          type: this.application.coverLetter?.type
-        }
-      },
-      submitted_at: new Date().toISOString(),
-      status: 'pending'
-    };
   }
 
   validateForm(): boolean {

@@ -18,6 +18,7 @@ export class LoginModalComponent implements OnInit, OnDestroy {
   // USER LOGIN
   email = '';
   password = '';
+  showUserPassword = false;
 
   // REGISTER
   isRegisterMode = false;
@@ -25,12 +26,15 @@ export class LoginModalComponent implements OnInit, OnDestroy {
   registerEmail = '';
   registerPassword = '';
   registerConfirmPassword = '';
+  showRegisterPassword = false;
+  showConfirmPassword = false;
 
   // ADMIN LOGIN
   showAdminButton = false;
   isAdminMode = false;
   adminEmail = '';
   adminPassword = '';
+  showAdminPassword = false;
 
   loading = false;
   errorMsg = '';
@@ -240,5 +244,22 @@ export class LoginModalComponent implements OnInit, OnDestroy {
 
   googleLogin() {
     window.location.href = `${environment.apiBaseUrl}/oauth2/authorization/google`;
+  }
+
+  // Password visibility toggles
+  toggleUserPassword() {
+    this.showUserPassword = !this.showUserPassword;
+  }
+
+  toggleAdminPassword() {
+    this.showAdminPassword = !this.showAdminPassword;
+  }
+
+  toggleRegisterPassword() {
+    this.showRegisterPassword = !this.showRegisterPassword;
+  }
+
+  toggleConfirmPassword() {
+    this.showConfirmPassword = !this.showConfirmPassword;
   }
 }

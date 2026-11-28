@@ -30,15 +30,17 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Transactional
 public class ProjectService {
+
     private final ProjectRepo projectRepo;
     private final ProjectSpecRepo projectSpecRepo;
     private final UserSavedProjectRepo userSavedProjectRepo;
-
     private final ProjectMapper projectMapper;
-
     private final ProjectDetailsService projectDetailsService;
     private final ProjectMediaService projectMediaService;
 
+    // ══════════════════════════════════════════════════════════════════════════
+    // CREATE
+    // ══════════════════════════════════════════════════════════════════════════
     public ProjectCreatedResponse createProject(ProjectCreate projectCreate) {
         var project = projectMapper.toProjectModel(projectCreate);
         var specs = projectDetailsService.createProjectSpecs(projectCreate.getSpecs());
@@ -54,44 +56,55 @@ public class ProjectService {
         return projectMapper.toProjectCreatedResponse(newProject);
     }
 
+    // ══════════════════════════════════════════════════════════════════════════
+    // UPDATE
+    // ══════════════════════════════════════════════════════════════════════════
     public void updateProject(Long projectId, ProjectUpdate projectUpdate) {
         var project = findProjectByIdOrThrow(projectId);
         projectMapper.updateToProjectModel(projectUpdate, project);
         projectRepo.save(project);
-
         projectDetailsService.updateProjectSpecs(project, projectUpdate.getSpecs());
     }
 
+    // ══════════════════════════════════════════════════════════════════════════
+    // FIND SINGLE PROJECT
+    // ══════════════════════════════════════════════════════════════════════════
     public ProjectResponse findProject(Long projectId) {
         var project = findProjectByIdOrThrow(projectId);
-        // Explicitly load media to ensure it's available for mapping
+
         if (project.getMedia() != null) {
-            project.getMedia().size(); // This triggers lazy loading
+            project.getMedia().size();
         }
 
         var response = projectMapper.toProjectResponse(project);
-
-        // Populate separate media fields for frontend compatibility
-        if (project.getMedia() != null && !project.getMedia().isEmpty()) {
-            var galleryImages = project.getMedia().stream()
-                .filter(media -> DesignMediaGroup.IMAGES.equals(media.getMediaGroup()) ||
-                                DesignMediaGroup.GALLERY.equals(media.getMediaGroup()))
-                .map(projectMapper::toProjectMediaResponse)
-                .collect(Collectors.toList());
-
-            var architecturalDrawings = project.getMedia().stream()
-                .filter(media -> DesignMediaGroup.ARCHITECTURAL_DRAWINGS.equals(media.getMediaGroup()) ||
-                                DesignMediaGroup.FLOOR_PLANS.equals(media.getMediaGroup()))
-                .map(projectMapper::toProjectMediaResponse)
-                .collect(Collectors.toList());
-
-            response.setGalleryImages(galleryImages);
-            response.setArchitecturalDrawings(architecturalDrawings);
-        }
-
+        populateMediaFields(project, response);
         return response;
     }
 
+    // ══════════════════════════════════════════════════════════════════════════
+    // FIND ALL PROJECTS — PUBLIC (only published)
+    // ══════════════════════════════════════════════════════════════════════════
+    public List<ProjectResponse> findPublishedProjects() {
+        return projectRepo.findByPublished(true)
+                .stream()
+                .map(this::mapToProjectResponse)
+                .collect(Collectors.toList());
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // FIND ALL PROJECTS — ADMIN (all visibility states)
+    // Powers GET /api/project/admin/all
+    // ══════════════════════════════════════════════════════════════════════════
+    public List<ProjectResponse> findAllProjects() {
+        return projectRepo.findAll()
+                .stream()
+                .map(this::mapToProjectResponse)
+                .collect(Collectors.toList());
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // FIND PROJECTS — paginated search (used by public GET /api/project)
+    // ══════════════════════════════════════════════════════════════════════════
     public Pager<List<ProjectResponse>> findProjects(ProjectSearch search) {
         var spec = ProjectSpecification.createSpecification(search);
         var pageRequest = search.getSortedPageRequest("id");
@@ -104,73 +117,35 @@ public class ProjectService {
         return pager;
     }
 
+    // ══════════════════════════════════════════════════════════════════════════
+    // FIND BY ID — returns null if not found (used by controller toggle)
+    // ══════════════════════════════════════════════════════════════════════════
+    public Project findProjectById(Long projectId) {
+        return projectRepo.findById(projectId).orElse(null);
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // SAVE — persists a project entity directly (used by toggle visibility)
+    // ══════════════════════════════════════════════════════════════════════════
+    public Project saveProject(Project project) {
+        return projectRepo.save(project);
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // DELETE
+    // ══════════════════════════════════════════════════════════════════════════
     public void deleteProject(Long projectId) {
         var project = findProjectByIdOrThrow(projectId);
         projectRepo.delete(project);
     }
 
-    public Project findProjectByIdOrThrow(Long projectId) {
-        return projectRepo.findById(projectId).orElseThrow(() -> APIException.notFound("Project with ID: {0} not found."));
-    }
-
-    public Project findProjectById(Long projectId) {
-        return projectRepo.findById(projectId).orElse(null);
-    }
-
-    public Project saveProject(Project project) {
-        return projectRepo.save(project);
-    }
-
-    public List<ProjectResponse> findAllProjects() {
-        var projects = projectRepo.findAll();
-        return projects.stream()
-            .map(this::mapToProjectResponse)
-            .collect(Collectors.toList());
-    }
-
-    public List<ProjectResponse> findPublishedProjects() {
-        var projects = projectRepo.findByPublished(true);
-        return projects.stream()
-            .map(this::mapToProjectResponse)
-            .collect(Collectors.toList());
-    }
-
-    private ProjectResponse mapToProjectResponse(Project project) {
-        // Explicitly load lazy relationships
-        if (project.getMedia() != null) {
-            project.getMedia().size(); // Trigger lazy loading
-        }
-        if (project.getSpecs() != null) {
-            // Access a field to trigger lazy loading
-            project.getSpecs().getBedrooms();
-        }
-
-        var response = projectMapper.toProjectResponse(project);
-
-        // Populate separate media fields for frontend compatibility
-        if (project.getMedia() != null && !project.getMedia().isEmpty()) {
-            var galleryImages = project.getMedia().stream()
-                .filter(media -> DesignMediaGroup.IMAGES.equals(media.getMediaGroup()) ||
-                                DesignMediaGroup.GALLERY.equals(media.getMediaGroup()))
-                .map(projectMapper::toProjectMediaResponse)
-                .collect(Collectors.toList());
-
-            var architecturalDrawings = project.getMedia().stream()
-                .filter(media -> DesignMediaGroup.ARCHITECTURAL_DRAWINGS.equals(media.getMediaGroup()) ||
-                                DesignMediaGroup.FLOOR_PLANS.equals(media.getMediaGroup()))
-                .map(projectMapper::toProjectMediaResponse)
-                .collect(Collectors.toList());
-
-            response.setGalleryImages(galleryImages);
-            response.setArchitecturalDrawings(architecturalDrawings);
-        }
-
-        return response;
-    }
-
+    // ══════════════════════════════════════════════════════════════════════════
+    // SAVED PROJECTS — user bookmarks
+    // ══════════════════════════════════════════════════════════════════════════
     public void saveProjectForUser(User user, Long projectId) {
         var project = findProjectByIdOrThrow(projectId);
-        var existing = userSavedProjectRepo.findByUserAndProjectAndActive(user, project, true);
+        var existing = userSavedProjectRepo
+                .findByUserAndProjectAndActive(user, project, true);
         if (existing.isEmpty()) {
             var savedProject = new UserSavedProject();
             savedProject.setUser(user);
@@ -182,7 +157,8 @@ public class ProjectService {
 
     public void unsaveProjectForUser(User user, Long projectId) {
         var project = findProjectByIdOrThrow(projectId);
-        var existing = userSavedProjectRepo.findByUserAndProjectAndActive(user, project, true);
+        var existing = userSavedProjectRepo
+                .findByUserAndProjectAndActive(user, project, true);
         existing.ifPresent(savedProject -> {
             savedProject.setActive(false);
             userSavedProjectRepo.save(savedProject);
@@ -191,14 +167,65 @@ public class ProjectService {
 
     public boolean isProjectSavedByUser(User user, Long projectId) {
         var project = findProjectByIdOrThrow(projectId);
-        return userSavedProjectRepo.existsByUserAndProjectAndActive(user, project, true);
+        return userSavedProjectRepo
+                .existsByUserAndProjectAndActive(user, project, true);
     }
 
     public List<ProjectResponse> findSavedProjectsByUser(User user) {
-        var savedProjects = userSavedProjectRepo.findActiveSavedProjectsByUser(user);
-        return savedProjects.stream()
-            .map(UserSavedProject::getProject)
-            .map(this::mapToProjectResponse)
-            .collect(Collectors.toList());
+        return userSavedProjectRepo.findActiveSavedProjectsByUser(user)
+                .stream()
+                .map(UserSavedProject::getProject)
+                .map(this::mapToProjectResponse)
+                .collect(Collectors.toList());
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // PRIVATE HELPERS
+    // ══════════════════════════════════════════════════════════════════════════
+
+    // Throws 404 if project not found — used by all internal service calls
+    public Project findProjectByIdOrThrow(Long projectId) {
+        return projectRepo.findById(projectId)
+                .orElseThrow(() -> APIException.notFound(
+                        "Project with ID: {0} not found.", projectId));
+    }
+
+    // Full mapping including lazy-loaded media and specs
+    private ProjectResponse mapToProjectResponse(Project project) {
+        if (project.getMedia() != null) {
+            project.getMedia().size();
+        }
+        if (project.getSpecs() != null) {
+            project.getSpecs().getBedrooms();
+        }
+
+        var response = projectMapper.toProjectResponse(project);
+        populateMediaFields(project, response);
+        return response;
+    }
+
+    // Splits media into galleryImages and architecturalDrawings
+    // on the response DTO for frontend compatibility
+    private void populateMediaFields(Project project, ProjectResponse response) {
+        if (project.getMedia() == null || project.getMedia().isEmpty()) {
+            return;
+        }
+
+        var galleryImages = project.getMedia().stream()
+                .filter(media ->
+                        DesignMediaGroup.IMAGES.equals(media.getMediaGroup()) ||
+                        DesignMediaGroup.GALLERY.equals(media.getMediaGroup()))
+                .map(projectMapper::toProjectMediaResponse)
+                .collect(Collectors.toList());
+
+        var architecturalDrawings = project.getMedia().stream()
+                .filter(media ->
+                        DesignMediaGroup.ARCHITECTURAL_DRAWINGS.equals(media.getMediaGroup()) ||
+                        DesignMediaGroup.FLOOR_PLANS.equals(media.getMediaGroup()))
+                .map(projectMapper::toProjectMediaResponse)
+                .collect(Collectors.toList());
+
+        response.setGalleryImages(galleryImages);
+        response.setArchitecturalDrawings(architecturalDrawings);
     }
 }
